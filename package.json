@@ -1,0 +1,31 @@
+{
+  "name": "dsh-plugin-jay-tool",
+  "version": "1.0.0",
+  "description": "DeepSeek Harness 自定义数据查询插件",
+  "main": "index.js",
+  "author": "bzgoodcolleauge",
+  "license": "MIT",
+  "dsh": {
+    "name": "Jay 数据查询工具",
+    "description": "提供自定义数据查询能力，可根据关键词检索并返回结构化数据",
+    "version": "1.0.0",
+    "author": "bzgoodcolleauge",
+    "permissions": [],
+    "tools": [
+      {
+        "name": "jay_data_query",
+        "description": "执行自定义数据查询，传入查询关键词返回对应结果",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "数据查询的关键词或查询语句"
+            }
+          },
+          "required": ["query"]
+        }
+      }
+    ]
+  }
+}
