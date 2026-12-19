@@ -1,5 +1,5 @@
 /**
- * DeepSeek Harness 插件 - Jay 自定义数据查询工具
+ * DeepSeek Harness 插件 - Jay 自定义数据查询工具（cordis 工具插件）
  *
  * 真实数据源：本机消防知识库 SQLite（默认 D:/claude code/data/knowledge.db，
  * 可用环境变量 JAY_DATA_DB 指向别的库文件）。
@@ -7,15 +7,18 @@
  * 模板 templates、快查卡 quick_cards、法规库 npc_laws、政府文件 gov_docs、
  * 文件索引 files、标讯池 bid_pipeline、情报 intel_items。
  *
- * 工具函数名必须与清单 tools.name 一致：jay_data_query
- * @param {Object} params - 工具入参
- * @param {string} params.query - 查询关键词
- * @returns {Promise<{result: Object, summary: string}>} 查询结果
+ * 插件约定（DSH cordis）：export name / inject / apply(ctx)，apply 里 ctx.tools.register 定义工具。
  */
 
-"use strict";
+import fs from "node:fs";
 
-const fs = require("node:fs");
+export const name = "tool-jay-data-query";
+export const inject = ["tools"];
+
+const TOOL_NAME = "jay_data_query";
+const TOOL_DESCRIPTION =
+  "在用户本机的消防知识库里按关键词检索并返回结构化结果（FireKB 知识库全文、法规标准、项目、客户、模板、快查卡、法规库、政府文件、文件索引、标讯、情报）。" +
+  "当用户提到查规范条款、查项目/客户资料、查模板/文件时调用本工具；query 传关键词或编号（如 灭火器、GB 55037、巴中市中心医院）。";
 
 const DEFAULT_DB = "D:/claude code/data/knowledge.db";
 const MAX_QUERY_LEN = 120;
@@ -268,7 +271,7 @@ function searchIntel(db, pat) {
   }));
 }
 
-/* ---------- 工具入口 ---------- */
+/* ---------- 查询入口 ---------- */
 
 async function jay_data_query(params = {}) {
   const started = Date.now();
@@ -297,7 +300,7 @@ async function jay_data_query(params = {}) {
 
   let db;
   try {
-    const { DatabaseSync } = require("node:sqlite");
+    const { DatabaseSync } = await import("node:sqlite");
     db = new DatabaseSync(file, { readOnly: true });
     const pat = likePattern(query);
     const counts = {};
@@ -354,4 +357,32 @@ async function jay_data_query(params = {}) {
   }
 }
 
-module.exports = { jay_data_query };
+/* ---------- cordis 插件入口 ---------- */
+
+export function apply(ctx) {
+  ctx.tools.register({
+    name: TOOL_NAME,
+    description: TOOL_DESCRIPTION,
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "查询关键词或编号，如 灭火器、GB 55037、巴中市中心医院（≤120字）" },
+      },
+      required: ["query"],
+      additionalProperties: false,
+    },
+    output: {
+      schema: { type: "object" },
+      render(_args, value) {
+        const v = value && typeof value === "object" ? value : {};
+        const text = `${v.summary || ""}\n${JSON.stringify(v.result ?? v)}`;
+        return [{ type: "text", text }];
+      },
+    },
+    async execute(args) {
+      return await jay_data_query(args && typeof args === "object" ? args : {});
+    },
+  });
+}
+
+export { jay_data_query };

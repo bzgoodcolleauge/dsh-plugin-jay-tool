@@ -1,0 +1,5 @@
+# DSH bundle patch: insert one row that loads this package's index.js as a cordis plugin.
+# index.js exports name / inject(['tools']) / apply(ctx) and registers jay_data_query via ctx.tools.register.
+- insert:
+    - id: tool-jay-data-query
+      name: dsh-plugin-jay-tool
